@@ -9,7 +9,7 @@ on:
   workflow_dispatch:
     inputs:
       archive:
-        description: "Archive to build (default: the zip changed in the last commit, or aestheticjobs_project.zip)"
+        description: "Archive to build (default: the zip changed in the last commit, else the zip in the repository)"
         required: false
         default: ""
 
@@ -29,6 +29,10 @@ jobs:
           ARCHIVE="$INPUT_ARCHIVE"
           if [ -z "$ARCHIVE" ]; then
             ARCHIVE=$(git diff --name-only --diff-filter=AM HEAD~1 HEAD -- '*.zip' 2>/dev/null | head -n 1 || true)
+          fi
+          if [ -z "$ARCHIVE" ]; then
+            # nothing added in the last commit (a rename, a workflow edit): take the newest zip in the repository
+            ARCHIVE=$(ls -t *.zip 2>/dev/null | head -n 1 || true)
           fi
           [ -n "$ARCHIVE" ] || ARCHIVE="aestheticjobs_project.zip"
           [ -f "$ARCHIVE" ] || { echo "Archive not found: $ARCHIVE"; exit 1; }
